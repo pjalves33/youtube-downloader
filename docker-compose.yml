@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  youtube-downloader:
+    build: .
+    container_name: youtube-downloader
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    volumes:
+      # Monta as pastas do Jellyfin
+      - /home/philippe/jellyfin/media/filmes:/media/filmes
+      - /home/philippe/jellyfin/media/filmes_infantis:/media/filmes_infantis
+      - /home/philippe/jellyfin/media/series:/media/series
+      # Pasta temporária para downloads
+      - ./downloads:/tmp/downloads
+    environment:
+      - TZ=America/Sao_Paulo
+    networks:
+      - media-network
+
+networks:
+  media-network:
+    driver: bridge

@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Downloader - Homelab Philippe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            opacity: 0.6;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .btn-group .btn {
+            flex: 1;
+        }
+        
+        .video-info {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            display: none;
+        }
+        
+        .video-info.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .video-thumbnail {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .info-value {
+            color: #333;
+            text-align: right;
+        }
+        
+        .options-section {
+            margin-bottom: 25px;
+            display: none;
+        }
+        
+        .options-section.show {
+            display: block;
+        }
+        
+        .option-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .option-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .option-card.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .option-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .option-desc {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .resolution-select {
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .resolution-select.show {
+            display: block;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .jellyfin-section {
+            margin-bottom: 25px;
+            display: none;
+        }
+        
+        .jellyfin-section.show {
+            display: block;
+        }
+        
+        .folder-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .folder-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+        
+        .folder-card.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .folder-icon {
+            font-size: 32px;
+        }
+        
+        .folder-info {
+            flex: 1;
+        }
+        
+        .folder-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        
+        .folder-path {
+            font-size: 12px;
+            color: #999;
+            font-family: monospace;
+        }
+        
+        .status-box {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .status-box.show {
+            display: block;
+        }
+        
+        .status-box.info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            color: #1976D2;
+        }
+        
+        .status-box.success {
+            background: #e8f5e9;
+            border-left: 4px solid #4CAF50;
+            color: #2E7D32;
+        }
+        
+        .status-box.error {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            color: #c62828;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .progress-bar.show {
+            display: block;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .download-info {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #667eea;
+            color: white;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 YouTube Downloader</h1>
+            <p>Servidor Homelab - Philippe</p>
+        </div>
+        
+        <div class="content">
+            <!-- Input URL -->
+            <div class="input-group">
+                <label for="url">URL do YouTube:</label>
+                <input 
+                    type="text" 
+                    id="url" 
+                    placeholder="https://www.youtube.com/watch?v=..."
+                >
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btnGetInfo">
+                    Buscar Informações
+                </button>
+                <button class="btn btn-secondary" id="btnClear">
+                    Limpar
+                </button>
+            </div>
+            
+            <!-- Informações do Vídeo -->
+            <div class="video-info" id="videoInfo">
+                <img src="" alt="Thumbnail" class="video-thumbnail" id="thumbnail">
+                <div class="info-item">
+                    <span class="info-label">Título:</span>
+                    <span class="info-value" id="infoTitulo">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Canal:</span>
+                    <span class="info-value" id="infoAutor">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Duração:</span>
+                    <span class="info-value" id="infoDuracao">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Visualizações:</span>
+                    <span class="info-value" id="infoViews">-</span>
+                </div>
+                <div class="info-item" id="clientInfo" style="display: none;">
+                    <span class="info-label">Client:</span>
+                    <span class="info-value"><span class="badge" id="clientBadge">-</span></span>
+                </div>
+            </div>
+            
+            <!-- Opções de Download -->
+            <div class="options-section" id="optionsSection">
+                <label>Escolha o formato:</label>
+                
+                <div class="option-card" data-option="video">
+                    <div class="option-title">
+                        🎬 Vídeo (Melhor Qualidade)
+                    </div>
+                    <div class="option-desc">
+                        Baixa o vídeo na melhor resolução disponível com áudio
+                    </div>
+                </div>
+                
+                <div class="option-card" data-option="audio">
+                    <div class="option-title">
+                        🎵 Apenas Áudio (MP3)
+                    </div>
+                    <div class="option-desc">
+                        Extrai apenas o áudio do vídeo em formato MP3
+                    </div>
+                </div>
+                
+                <div class="option-card" data-option="resolucao">
+                    <div class="option-title">
+                        ⚙️ Resolução Específica
+                    </div>
+                    <div class="option-desc">
+                        Escolha a resolução desejada para o download
+                    </div>
+                    <div class="resolution-select" id="resolutionSelect">
+                        <select id="resolutionOptions">
+                            <option value="">Selecione uma resolução</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Seleção de Pasta Jellyfin -->
+            <div class="jellyfin-section" id="jellyfinSection">
+                <label>📺 Pasta de destino no Jellyfin:</label>
+                
+                <div class="folder-card selected" data-folder="filmes">
+                    <div class="folder-icon">🎬</div>
+                    <div class="folder-info">
+                        <div class="folder-name">Filmes</div>
+                        <div class="folder-path">/media/filmes</div>
+                    </div>
+                </div>
+                
+                <div class="folder-card" data-folder="filmes_infantis">
+                    <div class="folder-icon">🧸</div>
+                    <div class="folder-info">
+                        <div class="folder-name">Filmes Infantis</div>
+                        <div class="folder-path">/media/filmes_infantis</div>
+                    </div>
+                </div>
+                
+                <div class="folder-card" data-folder="series">
+                    <div class="folder-icon">📺</div>
+                    <div class="folder-info">
+                        <div class="folder-name">Séries</div>
+                        <div class="folder-path">/media/series</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="options-section" id="downloadButtonSection">
+                <button class="btn btn-primary" id="btnDownload" style="width: 100%;" disabled>
+                    Iniciar Download
+                </button>
+            </div>
+            
+            <!-- Status -->
+            <div class="status-box" id="statusBox">
+                <div id="statusMessage"></div>
+                <div class="download-info" id="downloadInfo"></div>
+            </div>
+            
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let videoData = null;
+        let selectedOption = null;
+        let selectedResolution = null;
+        let selectedJellyfinFolder = 'filmes'; // Pasta padrão
+        let checkInterval = null;
+        
+        const urlInput = document.getElementById('url');
+        const btnGetInfo = document.getElementById('btnGetInfo');
+        const btnClear = document.getElementById('btnClear');
+        const btnDownload = document.getElementById('btnDownload');
+        const videoInfo = document.getElementById('videoInfo');
+        const optionsSection = document.getElementById('optionsSection');
+        const jellyfinSection = document.getElementById('jellyfinSection');
+        const downloadButtonSection = document.getElementById('downloadButtonSection');
+        const statusBox = document.getElementById('statusBox');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const resolutionSelect = document.getElementById('resolutionSelect');
+        const resolutionOptions = document.getElementById('resolutionOptions');
+        
+        // Buscar informações do vídeo
+        btnGetInfo.addEventListener('click', async () => {
+            const url = urlInput.value.trim();
+            
+            if (!url) {
+                mostrarStatus('error', '❌ Por favor, insira uma URL válida.');
+                return;
+            }
+            
+            btnGetInfo.disabled = true;
+            btnGetInfo.innerHTML = 'Buscando... <span class="loading"></span>';
+            hideStatus();
+            videoInfo.classList.remove('show');
+            optionsSection.classList.remove('show');
+            jellyfinSection.classList.remove('show');
+            downloadButtonSection.classList.remove('show');
+            
+            try {
+                const response = await fetch('/info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    videoData = data;
+                    mostrarInfoVideo(data);
+                    optionsSection.classList.add('show');
+                    jellyfinSection.classList.add('show');
+                    downloadButtonSection.classList.add('show');
+                } else {
+                    mostrarStatus('error', '❌ ' + (data.error || 'Erro ao buscar informações do vídeo'));
+                }
+                
+            } catch (error) {
+                mostrarStatus('error', '❌ Erro de conexão: ' + error.message);
+            } finally {
+                btnGetInfo.disabled = false;
+                btnGetInfo.textContent = 'Buscar Informações';
+            }
+        });
+        
+        // Mostrar informações do vídeo
+        function mostrarInfoVideo(data) {
+            document.getElementById('thumbnail').src = data.thumbnail;
+            document.getElementById('infoTitulo').textContent = data.titulo;
+            document.getElementById('infoAutor').textContent = data.autor;
+            document.getElementById('infoDuracao').textContent = data.duracao;
+            document.getElementById('infoViews').textContent = data.views;
+            
+            // Mostra client usado
+            if (data.client_usado) {
+                document.getElementById('clientInfo').style.display = 'flex';
+                document.getElementById('clientBadge').textContent = data.client_usado;
+            }
+            
+            // Preencher opções de resolução
+            resolutionOptions.innerHTML = '<option value="">Selecione uma resolução</option>';
+            if (data.resolucoes && data.resolucoes.length > 0) {
+                data.resolucoes.forEach(res => {
+                    const option = document.createElement('option');
+                    option.value = res.resolution;
+                    option.textContent = `${res.resolution} (${res.size_mb} MB)`;
+                    resolutionOptions.appendChild(option);
+                });
+            }
+            
+            videoInfo.classList.add('show');
+        }
+        
+        // Seleção de opções de formato
+        document.querySelectorAll('.option-card').forEach(card => {
+            card.addEventListener('click', () => {
+                // Remove seleção anterior
+                document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+                
+                // Adiciona seleção
+                card.classList.add('selected');
+                selectedOption = card.dataset.option;
+                
+                // Mostra/esconde seletor de resolução
+                if (selectedOption === 'resolucao') {
+                    resolutionSelect.classList.add('show');
+                    btnDownload.disabled = true;
+                } else {
+                    resolutionSelect.classList.remove('show');
+                    btnDownload.disabled = false;
+                }
+            });
+        });
+        
+        // Mudança de resolução
+        resolutionOptions.addEventListener('change', (e) => {
+            selectedResolution = e.target.value;
+            btnDownload.disabled = !selectedResolution;
+        });
+        
+        // Seleção de pasta Jellyfin
+        document.querySelectorAll('.folder-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.folder-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedJellyfinFolder = card.dataset.folder;
+            });
+        });
+        
+        // Iniciar download
+        btnDownload.addEventListener('click', async () => {
+            if (!selectedOption) {
+                mostrarStatus('error', '❌ Selecione uma opção de download');
+                return;
+            }
+            
+            if (selectedOption === 'resolucao' && !selectedResolution) {
+                mostrarStatus('error', '❌ Selecione uma resolução');
+                return;
+            }
+            
+            btnDownload.disabled = true;
+            btnDownload.innerHTML = 'Baixando... <span class="loading"></span>';
+            
+            mostrarStatus('info', '⏳ Conectando ao vídeo...');
+            progressBar.classList.add('show');
+            progressFill.style.width = '0%';
+            
+            try {
+                const payload = {
+                    url: urlInput.value.trim(),
+                    opcao: selectedOption === 'resolucao' ? 'resolucao_especifica' : selectedOption,
+                    resolucao: selectedResolution,
+                    jellyfin_folder: selectedJellyfinFolder
+                };
+                
+                const response = await fetch('/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    verificarStatus(data.download_id);
+                } else {
+                    mostrarStatus('error', '❌ ' + (data.error || 'Erro ao iniciar download'));
+                    resetarBotao();
+                }
+                
+            } catch (error) {
+                mostrarStatus('error', '❌ Erro de conexão: ' + error.message);
+                resetarBotao();
+            }
+        });
+        
+        // Verificar status do download
+        function verificarStatus(downloadId) {
+            checkInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/status/${downloadId}`);
+                    const status = await response.json();
+                    
+                    if (status.status === 'connecting') {
+                        statusBox.querySelector('#statusMessage').textContent = '⏳ Conectando ao vídeo...';
+                        statusBox.querySelector('#downloadInfo').textContent = 'Tentando diferentes clients...';
+                        
+                    } else if (status.status === 'downloading') {
+                        const progress = status.progress || '0%';
+                        
+                        statusBox.querySelector('#statusMessage').textContent = `📥 Baixando: ${status.titulo}`;
+                        statusBox.querySelector('#downloadInfo').textContent = `${status.tipo} | ${progress} | ${status.tamanho}`;
+                        
+                        const percentNum = parseFloat(progress);
+                        progressFill.style.width = percentNum + '%';
+                        
+                    } else if (status.status === 'moving') {
+                        statusBox.querySelector('#statusMessage').textContent = '📦 Movendo para o Jellyfin...';
+                        statusBox.querySelector('#downloadInfo').textContent = `Destino: ${status.jellyfin_folder}`;
+                        progressFill.style.width = '95%';
+                        
+                    } else if (status.status === 'completed') {
+                        clearInterval(checkInterval);
+                        mostrarStatus('success', '✅ Download concluído com sucesso!');
+                        statusBox.querySelector('#downloadInfo').textContent = 
+                            `📁 Arquivo: ${status.arquivo}\n📺 Pasta: ${status.jellyfin_folder}`;
+                        progressFill.style.width = '100%';
+                        resetarBotao();
+                        
+                    } else if (status.status === 'error') {
+                        clearInterval(checkInterval);
+                        mostrarStatus('error', '❌ Erro no download: ' + (status.error || 'Erro desconhecido'));
+                        resetarBotao();
+                    }
+                    
+                } catch (error) {
+                    clearInterval(checkInterval);
+                    mostrarStatus('error', '❌ Erro ao verificar status');
+                    resetarBotao();
+                }
+            }, 1000);
+        }
+        
+        // Limpar formulário
+        btnClear.addEventListener('click', () => {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+            }
+            
+            urlInput.value = '';
+            videoInfo.classList.remove('show');
+            optionsSection.classList.remove('show');
+            jellyfinSection.classList.remove('show');
+            downloadButtonSection.classList.remove('show');
+            hideStatus();
+            progressBar.classList.remove('show');
+            document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+            resolutionSelect.classList.remove('show');
+            
+            // Reseta para pasta padrão
+            document.querySelectorAll('.folder-card').forEach(c => c.classList.remove('selected'));
+            document.querySelector('.folder-card[data-folder="filmes"]').classList.add('selected');
+            selectedJellyfinFolder = 'filmes';
+            
+            selectedOption = null;
+            selectedResolution = null;
+            btnDownload.disabled = true;
+            videoData = null;
+        });
+        
+        // Funções auxiliares
+        function mostrarStatus(tipo, mensagem) {
+            statusBox.className = 'status-box show ' + tipo;
+            statusBox.querySelector('#statusMessage').textContent = mensagem;
+        }
+        
+        function hideStatus() {
+            statusBox.classList.remove('show');
+            progressBar.classList.remove('show');
+        }
+        
+        function resetarBotao() {
+            btnDownload.disabled = false;
+            btnDownload.textContent = 'Iniciar Download';
+        }
+        
+        // Permite Enter para buscar
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                btnGetInfo.click();
+            }
+        });
+    </script>
+</body>
+</html>
